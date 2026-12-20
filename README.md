@@ -1,8 +1,16 @@
+
 # DealLens — AI-Powered Product Deal Finder
 
 ![MERN Stack](https://img.shields.io/badge/Stack-MERN-green)
 ![Tests](https://img.shields.io/badge/Tests-23%20Passed-brightgreen)
 ![Build](https://img.shields.io/badge/Build-Passing-brightgreen)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Visit%20Website-blue)](https://deallenssss.vercel.app/)
+
+**[Live Application](https://deallenssss.vercel.app/)** | **[GitHub Repository](https://github.com/whorajtripathi/DealLens-Frigga-Assessment)** | **[Backend Health Check](https://deallenssss-backend.onrender.com/api/health)**
+
+> The application uses a free-tier backend, so the first request after inactivity may take longer. Please use non-sensitive product images and descriptions when exploring the shared demonstration environment.
+
+---
 
 ## 1. Project Description
 
@@ -27,6 +35,8 @@ alternatives.
 DealLens addresses this problem by combining intelligent product
 identification, automated product discovery and structured deal
 comparison within a single application.
+
+---
 
 ## 2. Features and Functionality
 
@@ -64,7 +74,10 @@ comparison within a single application.
 - Image preview and drag-and-drop support
 - Input validation and error handling
 - Asynchronous search processing
-- Loading and error states
+- Loading, empty and error states
+- Automatic search status updates
+
+---
 
 ## 3. Technologies Used
 
@@ -72,16 +85,24 @@ comparison within a single application.
 |---|---|
 | Frontend | React.js, Vite, JavaScript, CSS |
 | Backend | Node.js, Express.js |
-| Database | MongoDB |
+| Database | MongoDB Atlas |
 | ODM | Mongoose |
 | Artificial Intelligence | Google Gemini |
 | Product Search | SerpAPI |
 | Image Storage | Cloudinary |
 | API Client | Axios |
+| Routing | React Router |
+| File Uploads | Multer |
+| Rate Limiting | express-rate-limit |
 | Testing | Node.js Test Runner, Supertest |
+| Code Quality | ESLint |
 | Version Control | Git, GitHub |
 | Development Environment | Visual Studio Code |
 | AI Development Tool | Code0 / CodeZero |
+| Frontend Hosting | Vercel |
+| Backend Hosting | Render |
+
+---
 
 ## 4. Application Architecture
 
@@ -122,7 +143,8 @@ flowchart TD
 
 - **Models:** Define MongoDB document schemas.
 
-- **Middleware:** Handles image uploads and application errors.
+- **Middleware:** Handles image uploads, request restrictions and
+  application errors.
 
 ### Project Structure
 
@@ -189,6 +211,8 @@ Processing → Analyzed → Completed
 | GET | `/api/search/history` | Retrieve recent searches |
 | GET | `/api/search/:id` | Retrieve search status and results |
 
+---
+
 ## 5. Setup and Installation
 
 ### Prerequisites
@@ -222,6 +246,8 @@ npm ci
 
 Create a `.env` file using `server/.env.example` as a reference.
 
+Use a dedicated MongoDB database for storing application search records.
+
 ```env
 PORT=5000
 
@@ -254,6 +280,11 @@ VITE_API_URL=http://localhost:5000/api
 
 Actual API keys and database credentials must not be committed to
 version control.
+
+Environment variable example files are provided for configuration
+reference without exposing secret credentials.
+
+---
 
 ## 6. Running the Application
 
@@ -304,6 +335,15 @@ For separate frontend and backend deployments, configure
 `VITE_API_URL` with the backend API URL before building the frontend
 and configure the permitted frontend origin on the backend.
 
+### Live Application
+
+The deployed application can also be accessed directly without
+installing dependencies or configuring API keys locally.
+
+**Live Application:** https://deallenssss.vercel.app/
+
+---
+
 ## 7. Application Screenshots
 
 ### Image-Based Product Search
@@ -326,6 +366,8 @@ and configure the permitted frontend origin on the backend.
 
 ![Search History](docs/screenshots/history.png)
 
+---
+
 ## 8. AI Development Experience
 
 Code0, the VS Code extension by Frigga Labs, was used as an
@@ -346,9 +388,26 @@ impact on application maintainability.
 This approach helped identify useful development improvements while
 maintaining independent understanding of the implementation.
 
-Code0 extension:
+### AI-Assisted Development Workflow
+
+```mermaid
+flowchart TD
+    A[Identify Development Task] --> B[Consult Code0]
+    B --> C[Review AI Suggestions]
+    C --> D[Inspect Source Code Independently]
+    D --> E{Suggestion Valid?}
+    E -->|Yes| F[Implement Improvement]
+    E -->|No| G[Retain or Revise Existing Logic]
+    F --> H[Execute Tests]
+    G --> H
+    H --> I[Verify Outcome]
+```
+
+**Code0 Extension:**
 
 https://marketplace.visualstudio.com/items?itemName=frigga.code0
+
+---
 
 ## 9. Specific Tasks Performed Using Code0
 
@@ -441,6 +500,8 @@ and executed dependency audits.
 Verified key configuration safeguards and identified limitations
 requiring attention before unrestricted public deployment.
 
+---
+
 ## 10. Testing and Validation
 
 The backend uses the Node.js built-in test runner and Supertest
@@ -496,7 +557,8 @@ npm audit
 
 ### Final Test Results
 
-Verified on 20 December 2026.
+The following results were recorded during local verification
+on 20 December 2026, before the cloud deployment changes.
 
 | Verification | Result |
 |---|---|
@@ -510,8 +572,20 @@ Verified on 20 December 2026.
 | Backend dependency audit | 0 vulnerabilities reported |
 | Frontend dependency audit | 0 vulnerabilities reported |
 
+### Automated Test Summary
+
+```text
+Total Tests : 23
+Passed      : 23
+Failed      : 0
+Skipped     : 0
+Pass Rate   : 100%
+```
+
 Dependency audit results reflect the installed packages at the time
 of verification and do not guarantee complete application security.
+
+---
 
 ## 11. Validation and Error Handling
 
@@ -524,30 +598,54 @@ DealLens implements the following safeguards:
 - Invalid JSON handling
 - MongoDB ObjectId validation
 - Missing search record handling
+- Centralized backend error handling
 - CORS origin restrictions
 - Environment variable validation
 - Database connection verification
 - External API failure handling
 - API timeout and cancellation handling
 - Safe external URL validation
+- Production-only search creation rate limiting
 
 The ranking workflow selects from available product listings,
-preserving source product prices and listing URLs.
+preserving source product prices and listing URLs instead of
+allowing AI-generated listing data to replace actual search results.
+
+### Environment and Deployment Safeguards
+
+- Sensitive credentials are stored in environment variables.
+- Environment files containing credentials are excluded from Git.
+- Required backend environment variables are validated during startup.
+- The demonstration uses a separate MongoDB database.
+- Production CORS configuration restricts permitted browser origins.
+- A shared limit of 20 new search requests per hour helps control
+  external API usage.
+
+---
 
 ## 12. Known Limitations
 
 - Product discovery depends on external API availability and quotas.
 - Product identification and AI rankings may not always be accurate.
 - Product prices and availability may change after retrieval.
-- Search history is currently shared without individual user
-  authentication.
-- Authentication, user-specific access control and rate limiting
-  are required before unrestricted public multi-user deployment.
+- Some search results may contain incomplete rating or delivery information.
+- The assessment demonstration uses shared search history without
+  individual user authentication. Search descriptions and submitted
+  image links may be accessible to other visitors.
+- Personal or sensitive information should not be submitted to the
+  public demonstration.
+- The shared production rate limit may temporarily restrict search
+  creation after 20 requests within an hour.
+- The rate limiter uses in-memory storage and resets when the server
+  restarts.
+- The free Render instance may take longer to respond after inactivity.
 - Background search processing is not backed by a durable job queue.
 - Searches may be interrupted by server restarts or prolonged
   database outages.
+- Authentication and user-specific authorization would be required
+  for production multi-user use.
 
-The application is intended for controlled local demonstration.
+---
 
 ## 13. Future Improvements
 
@@ -555,15 +653,144 @@ The application is intended for controlled local demonstration.
 - Product wishlists
 - Price tracking and alerts
 - Advanced product filtering
-- Request rate limiting
+- Persistent and per-user rate limiting
 - Durable background job processing
 - Additional frontend and end-to-end testing
+- Improved product matching and ranking accuracy
+- Monitoring and application performance improvements
 
-## 14. Repository and Demonstration
+---
 
-GitHub Repository:
+## 14. Deployment and Demonstration
 
-https://github.com/whorajtripathi/DealLens-Frigga-Assessment
+DealLens is deployed on cloud hosting platforms, allowing users
+to access the application without requiring local installation.
 
-Application screenshots are available in the Screenshots section
-of this README and in the `docs/screenshots` directory.
+The React frontend is hosted on Vercel, the Node.js and Express
+backend is hosted on Render, and MongoDB Atlas provides cloud-based
+database storage.
+
+### Deployment Links
+
+| Component | Platform | Link |
+|---|---|---|
+| Frontend | Vercel | [Live Application](https://deallenssss.vercel.app/) |
+| Backend | Render | [Backend API](https://deallenssss-backend.onrender.com/) |
+| Health Check | Render | [API Health Check](https://deallenssss-backend.onrender.com/api/health) |
+| Database | MongoDB Atlas | Separate assessment database |
+| Source Code | GitHub | [GitHub Repository](https://github.com/whorajtripathi/DealLens-Frigga-Assessment) |
+
+### Cloud Deployment Architecture
+
+```mermaid
+flowchart TD
+    U[User Browser] --> V[React Frontend - Vercel]
+
+    V -->|HTTPS REST API| R[Node.js and Express - Render]
+
+    R --> M[(MongoDB Atlas)]
+    R --> G[Google Gemini API]
+    R --> S[SerpAPI]
+    R --> C[Cloudinary]
+
+    R -->|JSON Response| V
+    V -->|Display Results| U
+```
+
+### Production Configuration
+
+| Setting | Value |
+|---|---|
+| Frontend Hosting | Vercel |
+| Frontend Root Directory | `client` |
+| Frontend Build Command | `npm run build` |
+| Frontend Output Directory | `dist` |
+| Backend Hosting | Render |
+| Backend Root Directory | `server` |
+| Backend Build Command | `npm ci` |
+| Backend Start Command | `node index.js` |
+| Database Hosting | MongoDB Atlas |
+| Backend Environment | `production` |
+
+### Frontend Environment Configuration
+
+```env
+VITE_API_URL=https://deallenssss-backend.onrender.com/api
+```
+
+### Backend Environment Configuration
+
+In addition to the required database and external service credentials,
+the following production configuration is used:
+
+```env
+NODE_ENV=production
+
+ALLOWED_ORIGINS=http://localhost:5173,https://deallenssss.vercel.app
+```
+
+Database credentials and external service API keys are configured
+privately on the backend hosting platform, not in the frontend build
+or public GitHub repository.
+
+### Backend Health Check
+
+The backend provides a dedicated health check endpoint to report
+application and database connectivity.
+
+https://deallenssss-backend.onrender.com/api/health
+
+Expected response when the backend is running and connected
+to MongoDB:
+
+```json
+{
+  "status": "ok",
+  "message": "DealLens server health check",
+  "database": "connected"
+}
+```
+
+### Demonstration Instructions
+
+1. Open the live application:
+   https://deallenssss.vercel.app/
+
+2. Upload a non-sensitive product image or enter a product description.
+
+3. Click **Find Best Deals** to start the search.
+
+4. Wait for the AI-assisted product identification and discovery process.
+
+5. Explore the ranked results, product prices, ratings and ranking
+   explanations.
+
+6. Select **Compare All** when at least two listings are available
+   to view a side-by-side comparison.
+
+7. Open **Search History** to revisit recent demonstration searches
+   stored in MongoDB.
+
+### Hosting Note
+
+The application is hosted using a free-tier Render backend.
+The first request after inactivity may take longer while the
+backend starts.
+
+If an initial request times out, allow the backend to start,
+check the health endpoint and retry the search.
+
+---
+
+## Project Links
+
+- **Live Application:** https://deallenssss.vercel.app/
+- **Backend API:** https://deallenssss-backend.onrender.com/
+- **GitHub Repository:** https://github.com/whorajtripathi/DealLens-Frigga-Assessment
+- **Backend Health Check:** https://deallenssss-backend.onrender.com/api/health
+
+---
+
+**DealLens — Intelligent Product Discovery and Deal Comparison**
+
+Software Developer Intern Technical Assessment | Frigga Cloud
