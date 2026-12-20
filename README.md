@@ -790,7 +790,3 @@ check the health endpoint and retry the search.
 - **Backend Health Check:** https://deallenssss-backend.onrender.com/api/health
 
 ---
-
-**DealLens — Intelligent Product Discovery and Deal Comparison**
-
-Software Developer Intern Technical Assessment | Frigga Cloud
