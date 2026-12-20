@@ -348,7 +348,7 @@ installing dependencies or configuring API keys locally.
 
 ### Image-Based Product Search
 
-![Image Search](docs/screenshots/home.png)
+![Image Search](docs/screenshots/Home.png)
 
 ### Text-Based Product Search
 
