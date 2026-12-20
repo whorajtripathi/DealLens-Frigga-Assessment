@@ -1,93 +1,133 @@
 # DealLens — AI-Powered Product Deal Finder
 
+![MERN Stack](https://img.shields.io/badge/Stack-MERN-green)
+![Tests](https://img.shields.io/badge/Tests-23%20Passed-brightgreen)
+![Build](https://img.shields.io/badge/Build-Passing-brightgreen)
+
+## 1. Project Description
+
 DealLens is a full-stack MERN application that helps users discover,
-compare and evaluate online product listings using an uploaded image
-or a textual product description.
+compare and evaluate online product listings using an uploaded
+image or a textual product description.
 
-The application uses AI-assisted product identification and ranking
-to simplify product discovery and purchasing decisions.
+It uses artificial intelligence to identify product characteristics,
+retrieve relevant listings and rank available deals based on product
+relevance, pricing, ratings and available delivery information.
 
-This version was enhanced for the Frigga Cloud Software Developer
-Intern technical assessment, with a focus on maintainable architecture,
-input validation, error handling, automated testing, responsive design
-and AI-assisted development.
+The application provides a centralized interface for product discovery
+and comparison, reducing the effort required to manually search
+multiple online shopping platforms.
 
-## Problem Statement
+### Problem Statement
 
-Finding the right product across multiple online retailers can be
-time-consuming. Users often need to manually search different platforms,
-compare prices, evaluate ratings and assess product relevance.
+Users often spend considerable time searching different e-commerce
+platforms, comparing prices, checking ratings and evaluating product
+alternatives.
 
-DealLens simplifies this process by providing a centralized interface
-for discovering and comparing relevant product listings.
+DealLens addresses this problem by combining intelligent product
+identification, automated product discovery and structured deal
+comparison within a single application.
 
-## Features
+## 2. Features and Functionality
+
+### Product Discovery
 
 - Image-based product search
 - Text-based product search
-- Combined image and text search
-- AI-assisted product identification using Google Gemini
-- Product discovery through SerpAPI
-- AI-assisted product ranking
-- Product price, retailer, rating and delivery comparison
-- Ranking explanations
-- Search history stored in MongoDB
-- Responsive desktop and mobile layouts
-- Input validation and structured error handling
+- Combined image and text input
+- AI-assisted product identification
+- Product discovery across online retailers
+
+### Intelligent Ranking
+
+- AI-assisted ranking of relevant listings
+- Evaluation based on price, ratings and relevance
+- Ranking explanations for recommended products
+- Safe external product listing links
+
+### Product Comparison
+
+- Side-by-side comparison of available deals
+- Price, retailer, rating and delivery comparison
+- Dynamic comparison table
+- Highlighted top-ranked recommendation
+
+### Search History
+
+- Persistent search records using MongoDB
+- Search status tracking
+- Access to previous search results
+
+### Application Experience
+
+- Responsive user interface
+- Image preview and drag-and-drop support
+- Input validation and error handling
 - Asynchronous search processing
-- Automated backend testing
+- Loading and error states
 
-## Technology Stack
+## 3. Technologies Used
 
-| Layer | Technologies |
+| Category | Technology |
 |---|---|
 | Frontend | React.js, Vite, JavaScript, CSS |
 | Backend | Node.js, Express.js |
-| Database | MongoDB, Mongoose |
-| AI Integration | Google Gemini |
-| Product Discovery | SerpAPI |
+| Database | MongoDB |
+| ODM | Mongoose |
+| Artificial Intelligence | Google Gemini |
+| Product Search | SerpAPI |
 | Image Storage | Cloudinary |
-| HTTP Client | Axios |
+| API Client | Axios |
 | Testing | Node.js Test Runner, Supertest |
-| Development Tools | Git, GitHub, VS Code, CodeZero |
+| Version Control | Git, GitHub |
+| Development Environment | Visual Studio Code |
+| AI Development Tool | Code0 / CodeZero |
 
-## Application Architecture
+## 4. Application Architecture
+
+DealLens follows a layered architecture that separates presentation,
+request handling, business logic, external services and data storage.
 
 ```mermaid
 flowchart TD
     A[React Frontend] --> B[Express REST API]
+    B --> C[Routes and Middleware]
+    C --> D[Controllers]
 
-    B --> C[Validation and Controllers]
+    D --> E[(MongoDB)]
+    D --> F[Cloudinary]
 
-    C --> D[(MongoDB)]
-    C --> E[Cloudinary Image Storage]
+    D --> G[Search Workflow]
+    G --> H[Gemini Product Analysis]
+    H --> I[SerpAPI Product Discovery]
+    I --> J[Gemini Deal Ranking]
+    J --> E
 
-    C --> F[Search Workflow]
-
-    F --> G[Gemini Product Analysis]
-    G --> H[SerpAPI Product Discovery]
-    H --> I[Gemini Ranking]
-
-    I --> D
-    A -->|Poll search status| B
+    A -->|Poll Search Status| B
 ```
 
-The application follows a layered architecture to separate frontend,
-API, database and external service responsibilities.
+### Architecture Components
 
-- **Frontend:** Handles user input, navigation and result presentation.
-- **Routes:** Define application endpoints.
-- **Controllers:** Handle HTTP requests, validation and responses.
-- **Services:** Manage external API integrations.
-- **Search workflow:** Coordinates product analysis, discovery and ranking.
-- **Models:** Define MongoDB document structures.
-- **Middleware:** Handles uploads and application errors.
+- **Frontend:** Manages user interaction, navigation and application
+  presentation.
 
-## Project Structure
+- **Routes:** Define REST API endpoints.
+
+- **Controllers:** Process requests, validate input and return responses.
+
+- **Services:** Handle integrations with Gemini, SerpAPI and Cloudinary.
+
+- **Search Workflow:** Coordinates product identification, discovery
+  and ranking.
+
+- **Models:** Define MongoDB document schemas.
+
+- **Middleware:** Handles image uploads and application errors.
+
+### Project Structure
 
 ```text
 DealLens-Frigga-Assessment/
-│
 ├── client/
 │   ├── public/
 │   ├── src/
@@ -114,86 +154,58 @@ DealLens-Frigga-Assessment/
 │
 ├── docs/
 │   └── screenshots/
-│
 ├── .gitignore
 └── README.md
 ```
 
-## Application Workflow
+### Application Workflow
 
 1. The user uploads a product image or enters a description.
-2. The frontend validates the input and submits the request.
-3. The backend validates the request and uploads an image if provided.
-4. A search record is created in MongoDB with a processing status.
+2. The frontend validates the input and submits the search request.
+3. The backend validates the request and uploads the image if required.
+4. A search record is created in MongoDB.
 5. Gemini analyzes the product and generates a search query.
 6. SerpAPI retrieves relevant product listings.
 7. Gemini ranks the available listings.
-8. Ranked results are saved in MongoDB.
-9. The frontend polls the API and displays the completed results.
-10. The user can compare listings or revisit previous searches.
+8. The backend stores the ranked results in MongoDB.
+9. The frontend retrieves the completed search results.
+10. The user can compare listings and revisit previous searches.
 
-### Search Status Lifecycle
+### Search Lifecycle
 
 ```text
-processing
-    |
-    v
-analyzed
-    |
-    v
-completed
-
-Failures during processing may transition the search to failed.
+Processing → Analyzed → Completed
+     |
+     └── Failure during any processing stage → Failed
 ```
 
-## API Endpoints
+### REST API Endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/` | Server information |
-| GET | `/api/health` | Application and database health check |
-| POST | `/api/search` | Create a new product search |
-| GET | `/api/search/history` | Retrieve recent search history |
+| GET | `/api/health` | Application and database health |
+| POST | `/api/search` | Create a product search |
+| GET | `/api/search/history` | Retrieve recent searches |
 | GET | `/api/search/:id` | Retrieve search status and results |
 
-### Example Search Request
-
-```json
-{
-  "productText": "Samsung Galaxy S24"
-}
-```
-
-The search endpoint also supports multipart form data for image uploads.
-
-### Example Search Response
-
-```json
-{
-  "success": true,
-  "message": "Search started",
-  "searchId": "example-search-id",
-  "imageUrl": null,
-  "inputType": "text"
-}
-```
-
-The client uses the returned search ID to retrieve the search status
-and results.
-
-## Installation and Setup
+## 5. Setup and Installation
 
 ### Prerequisites
 
-- Node.js 24 (tested using Node.js v24.12.0)
+Ensure the following are available:
+
+- Node.js 24
 - npm
 - Git
 - MongoDB or MongoDB Atlas
 - Google Gemini API key
 - SerpAPI key
-- Cloudinary account and API credentials
+- Cloudinary account
 
-### 1. Clone the Repository
+The application was tested using Node.js v24.12.0.
+
+### Clone the Repository
 
 ```bash
 git clone https://github.com/whorajtripathi/DealLens-Frigga-Assessment.git
@@ -201,7 +213,7 @@ git clone https://github.com/whorajtripathi/DealLens-Frigga-Assessment.git
 cd DealLens-Frigga-Assessment
 ```
 
-### 2. Backend Setup
+### Backend Installation
 
 ```bash
 cd server
@@ -225,21 +237,7 @@ SERPAPI_KEY=your_serpapi_key
 ALLOWED_ORIGINS=http://localhost:5173
 ```
 
-Use a dedicated database for assessment or development data.
-
-Start the backend:
-
-```bash
-npm run dev
-```
-
-The backend runs at:
-
-```text
-http://localhost:5000
-```
-
-### 3. Frontend Setup
+### Frontend Installation
 
 Open a separate terminal from the project root.
 
@@ -254,34 +252,71 @@ Create a `.env` file using `client/.env.example` as a reference.
 VITE_API_URL=http://localhost:5000/api
 ```
 
-Start the frontend:
+Actual API keys and database credentials must not be committed to
+version control.
+
+## 6. Running the Application
+
+### Start the Backend
 
 ```bash
+cd server
 npm run dev
 ```
 
-Open:
+Backend URL:
+
+```text
+http://localhost:5000
+```
+
+Health check:
+
+```text
+http://localhost:5000/api/health
+```
+
+### Start the Frontend
+
+In a separate terminal from the project root:
+
+```bash
+cd client
+npm run dev
+```
+
+Frontend URL:
 
 ```text
 http://localhost:5173
 ```
 
-Environment files containing actual credentials must not be committed
-to version control.
+Open the frontend URL in a browser to access DealLens.
 
-## Screenshots
+### Production Build
 
-### Image Search
+```bash
+cd client
+npm run build
+```
+
+For separate frontend and backend deployments, configure
+`VITE_API_URL` with the backend API URL before building the frontend
+and configure the permitted frontend origin on the backend.
+
+## 7. Application Screenshots
+
+### Image-Based Product Search
 
 ![Image Search](docs/screenshots/home.png)
 
-### Text Search
+### Text-Based Product Search
 
 ![Text Search](docs/screenshots/text-search.png)
 
 ### Ranked Product Results
 
-![Search Results](docs/screenshots/results.png)
+![Product Results](docs/screenshots/results.png)
 
 ### Product Comparison
 
@@ -291,55 +326,157 @@ to version control.
 
 ![Search History](docs/screenshots/history.png)
 
-## Validation and Error Handling
+## 8. AI Development Experience
 
-The application implements validation at both frontend and backend levels.
+Code0, the VS Code extension by Frigga Labs, was used as an
+AI-assisted development tool during the DealLens development process.
 
-- Required input validation
-- Product description type validation
-- Maximum description length of 1,000 characters
-- Image file type validation
-- Maximum image size of 5 MB
-- Malformed JSON handling
-- MongoDB ObjectId validation
-- Missing search record handling
-- CORS origin restrictions
-- Startup environment variable validation
-- Database connection verification
-- External API failure handling
-- API request timeouts and cancellation
-- Safe product listing URL validation
-- Loading, failed and empty-result states
+It assisted with application understanding, backend review, test
+coverage analysis, frontend maintainability and security configuration
+review.
 
-AI ranking is restricted to supplied product results rather than
-allowing generated prices or listing URLs to replace source data.
+The development approach involved reviewing AI-generated suggestions,
+independently inspecting the relevant source code and verifying
+recommendations through practical testing.
 
-## Testing
+Not every AI-generated recommendation was accepted automatically.
+Suggestions were evaluated for correctness, relevance and their
+impact on application maintainability.
 
-The backend uses the Node.js built-in test runner and Supertest.
-Mocked dependencies allow API and workflow behavior to be tested without
-making unnecessary live requests to external services.
+This approach helped identify useful development improvements while
+maintaining independent understanding of the implementation.
 
-### Run Backend Tests
+Code0 extension:
+
+https://marketplace.visualstudio.com/items?itemName=frigga.code0
+
+## 9. Specific Tasks Performed Using Code0
+
+### Task 1 — Application Understanding
+
+**How Code0 helped:**
+
+Assisted in understanding the application structure, component
+responsibilities, API flow and external service integrations.
+
+**Independent verification:**
+
+Reviewed the relevant source files and traced the complete workflow
+from product submission to result presentation.
+
+**Outcome:**
+
+Established a clear understanding of application architecture
+and development priorities.
+
+### Task 2 — Backend Architecture and API Review
+
+**How Code0 helped:**
+
+Reviewed backend controllers, request validation, database
+operations and error-handling mechanisms.
+
+**Independent verification:**
+
+Executed API requests manually and verified the availability of
+Mongoose's ObjectId validation method in the installed version.
+
+**Outcome:**
+
+Verified API behavior, retained correct validation logic and
+identified opportunities for maintainable backend development.
+
+### Task 3 — Automated Testing and Coverage Analysis
+
+**How Code0 helped:**
+
+Reviewed automated tests and identified additional test scenarios,
+including combined image and text input and database-related
+failure handling.
+
+**Independent verification:**
+
+Reviewed mocked dependencies, implemented additional test scenarios
+and executed the backend test suite.
+
+**Outcome:**
+
+Established a suite of 23 passing automated tests covering API
+behavior and search workflow scenarios.
+
+### Task 4 — Frontend Technical Review
+
+**How Code0 helped:**
+
+Reviewed React components, API integration, polling cleanup,
+input validation, accessibility and maintainability.
+
+**Independent verification:**
+
+Compared the generated findings with the current source code,
+reviewed URL validation and status handling, and executed ESLint
+and production build commands.
+
+**Outcome:**
+
+Identified maintainability improvements and verified successful
+frontend linting and production compilation.
+
+### Task 5 — Security and Configuration Review
+
+**How Code0 helped:**
+
+Reviewed environment variable handling, CORS configuration,
+file upload restrictions, API request timeouts, database operations
+and search history accessibility.
+
+**Independent verification:**
+
+Inspected application configuration, verified required environment
+variable validation, checked Git tracking of environment files
+and executed dependency audits.
+
+**Outcome:**
+
+Verified key configuration safeguards and identified limitations
+requiring attention before unrestricted public deployment.
+
+## 10. Testing and Validation
+
+The backend uses the Node.js built-in test runner and Supertest
+to verify REST API behavior and application workflows.
+
+Mocked dependencies are used to isolate external services during
+automated testing.
+
+### Backend Test Execution
 
 ```bash
 cd server
 npm test
 ```
 
-### Test Coverage Areas
+### Test Scenarios
 
-| Category | Scenarios Tested |
-|---|---|
-| Search creation | Text, image and combined input |
-| Request validation | Invalid JSON, empty input, incorrect data type and excessive length |
-| Image uploads | Invalid file type, oversized files and upload failure |
-| Search retrieval | Invalid ID, missing record and successful retrieval |
-| Database health | Disconnected database |
-| Search history | Recent search retrieval |
-| CORS | Unauthorized origin rejection |
-| Workflow | Successful processing, analysis failure, discovery failure and ranking failure |
-| Edge cases | Empty results and recoverable database failure |
+- Successful text-based search
+- Successful image-based search
+- Combined image and text search
+- Invalid JSON requests
+- Empty search input
+- Invalid description type
+- Oversized descriptions
+- Invalid image file type
+- Oversized image uploads
+- Image upload failure
+- Invalid search ID
+- Missing search record
+- Search history retrieval
+- Database health check
+- CORS restrictions
+- Successful search processing
+- External service failures
+- Empty product search results
+- Recoverable database failures
 
 ### Frontend Verification
 
@@ -349,180 +486,84 @@ npm run lint
 npm run build
 ```
 
-### Dependency Auditing
+### Dependency Audit
 
-Run in both the client and server directories:
+Execute in both the frontend and backend directories:
 
 ```bash
 npm audit
 ```
 
-### Final Verification Results
+### Final Test Results
 
-Verified on 20 December 2026:
+Verified on 20 December 2026.
 
 | Verification | Result |
 |---|---|
-| Automated backend tests | 23 passed |
-| Failed tests | 0 |
-| Test pass rate | 100% |
+| Total automated backend tests | 23 |
+| Tests passed | 23 |
+| Tests failed | 0 |
+| Pass rate | 100% |
 | Backend test execution | Approximately 797 ms |
 | Frontend ESLint | Passed |
 | Frontend production build | Passed |
 | Backend dependency audit | 0 vulnerabilities reported |
 | Frontend dependency audit | 0 vulnerabilities reported |
 
-The project was also tested manually through product search,
-result retrieval and product comparison workflows.
+Dependency audit results reflect the installed packages at the time
+of verification and do not guarantee complete application security.
 
-These audit results reflect the installed dependency versions at the
-time of verification and do not guarantee complete application security.
+## 11. Validation and Error Handling
 
-## AI-Assisted Development Using CodeZero
+DealLens implements the following safeguards:
 
-CodeZero, the VS Code extension by Frigga Labs, was used during
-development to support application understanding, technical reviews,
-testing and configuration verification.
+- Required input validation
+- Image MIME-type validation
+- Maximum image size of 5 MB
+- Maximum product description length of 1,000 characters
+- Invalid JSON handling
+- MongoDB ObjectId validation
+- Missing search record handling
+- CORS origin restrictions
+- Environment variable validation
+- Database connection verification
+- External API failure handling
+- API timeout and cancellation handling
+- Safe external URL validation
 
-The extension was used as a development assistant rather than as a
-replacement for independent implementation decisions. Its findings
-were reviewed against the actual source code and test results before
-being accepted.
+The ranking workflow selects from available product listings,
+preserving source product prices and listing URLs.
 
-### Activity 1 — Application Understanding
+## 12. Known Limitations
 
-**How CodeZero helped:**
+- Product discovery depends on external API availability and quotas.
+- Product identification and AI rankings may not always be accurate.
+- Product prices and availability may change after retrieval.
+- Search history is currently shared without individual user
+  authentication.
+- Authentication, user-specific access control and rate limiting
+  are required before unrestricted public multi-user deployment.
+- Background search processing is not backed by a durable job queue.
+- Searches may be interrupted by server restarts or prolonged
+  database outages.
 
-Reviewed the existing DealLens codebase and helped identify its
-architecture, components, data flow and areas for improvement.
+The application is intended for controlled local demonstration.
 
-**Independent verification:**
-
-Examined the frontend, backend routes, controllers, services and
-MongoDB models to understand the complete application workflow.
-
-**Outcome:**
-
-Established a focused development plan for improving maintainability,
-validation, testing and documentation.
-
-### Activity 2 — Backend Architecture and API Review
-
-**How CodeZero helped:**
-
-Reviewed backend request handling, database integration, validation
-and error management.
-
-**Independent verification:**
-
-Tested API responses manually and verified the availability of
-Mongoose's `isObjectIdOrHexString` method in the installed version,
-rather than accepting an incorrect recommendation to replace it.
-
-**Outcome:**
-
-Retained the verified ObjectId validation and strengthened backend
-request handling, startup validation and error responses.
-
-### Activity 3 — Automated Test Coverage Review
-
-**How CodeZero helped:**
-
-Analyzed the automated backend tests and identified additional
-scenarios that could improve coverage.
-
-**Independent verification:**
-
-Reviewed dependency injection and mocked services, then executed
-the test suite to verify actual behavior.
-
-**Outcome:**
-
-Added combined image-and-text search coverage and a recoverable
-database failure scenario, increasing the suite from 21 to 23
-passing automated tests.
-
-### Activity 4 — Frontend Technical Review
-
-**How CodeZero helped:**
-
-Reviewed React components, API integration, polling, accessibility,
-input validation and maintainability.
-
-**Independent verification:**
-
-Compared the findings with the updated frontend implementation,
-identified outdated recommendations and verified the final frontend
-using ESLint and a production build.
-
-**Outcome:**
-
-Identified reusable URL validation and status fallback handling as
-maintainability improvements while preserving existing search and
-comparison functionality.
-
-### Activity 5 — Security and Configuration Review
-
-**How CodeZero helped:**
-
-Reviewed environment variables, file upload restrictions, CORS,
-request timeouts, database operations and search history exposure.
-
-**Independent verification:**
-
-Inspected startup validation, checked existing upload restrictions
-and timeouts, reviewed Git tracking of environment files and
-executed dependency audits.
-
-**Outcome:**
-
-Confirmed required environment variable validation, verified that
-common secret-bearing environment files were not tracked, and
-identified public search history as a limitation requiring access
-control before public multi-user deployment.
-
-## Known Limitations
-
-- Product identification and ranking depend on external AI services.
-- Search availability depends on external API quotas and connectivity.
-- Prices, ratings and delivery information may change after retrieval.
-- AI-generated rankings are recommendations and may not always reflect
-  the user's exact preferences.
-- Search history is currently shared and is not protected by individual
-  user authentication.
-- The application is intended for controlled local demonstration.
-  Authentication, user-specific data access and rate limiting are
-  required before unrestricted public multi-user deployment.
-- Background search processing runs within the server process and is
-  not backed by a durable job queue.
-- Searches may be interrupted by server restarts or prolonged database
-  outages.
-
-## Future Improvements
+## 13. Future Improvements
 
 - User authentication and private search history
-- Product wishlist and saved comparisons
-- Price tracking and notifications
-- Enhanced search filtering
+- Product wishlists
+- Price tracking and alerts
+- Advanced product filtering
 - Request rate limiting
 - Durable background job processing
-- Additional frontend and end-to-end tests
+- Additional frontend and end-to-end testing
 
-## Project Background
+## 14. Repository and Demonstration
 
-DealLens is an existing personal MERN project that was extended and
-refined for the Frigga Cloud technical assessment.
+GitHub Repository:
 
-The assessment version includes improvements to architecture,
-validation, error handling, automated testing, frontend layout and
-development documentation.
+https://github.com/whorajtripathi/DealLens-Frigga-Assessment
 
-Original project:
-
-https://github.com/whorajtripathi/DealLens
-
-## Author
-
-Raj Tripathi
-
-GitHub: https://github.com/whorajtripathi
+Application screenshots are available in the Screenshots section
+of this README and in the `docs/screenshots` directory.
