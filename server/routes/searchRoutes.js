@@ -3,17 +3,40 @@
 // // Route = URL + HTTP method + which controller function to call
 
 
-import express from 'express'
-import { createSearch, getSearch, getHistory } from '../controllers/searchController.js'
-import upload from '../middleware/upload.js'
+import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 
-const router = express.Router()
+import {
+    createSearch,
+    getSearch,
+    getHistory
+} from '../controllers/searchController.js';
 
-// IMPORTANT — history route must come BEFORE /:id route
-// Otherwise Express thinks "history" is an ID
-router.get('/history', getHistory)
-router.post('/', upload.single('image'), createSearch)
-router.get('/:id', getSearch)
+import upload from '../middleware/upload.js';
 
-export default router
+const router = express.Router();
 
+const searchLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 20,
+
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+
+    keyGenerator: () => 'assessment-demo',
+
+    skip: () => process.env.NODE_ENV !== 'production',
+
+    message: {
+        success: false,
+        message: 'Demo search limit reached. Please try again later.'
+    }
+});
+
+router.get('/history', getHistory);
+
+router.post('/', searchLimiter, upload.single('image'), createSearch);
+
+router.get('/:id', getSearch);
+
+export default router;

@@ -10,7 +10,7 @@ const app = express();
 // CORS configuration
 const allowedOrigins = (
     process.env.ALLOWED_ORIGINS ||
-    'http://localhost:5173,https://deal-lens-two.vercel.app,https://deal-lens-l2b08vooq-rst2026.vercel.app'
+    'http://localhost:5173'
 )
     .split(',')
     .map(origin => origin.trim())
