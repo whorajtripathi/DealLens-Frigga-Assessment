@@ -3,17 +3,15 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
-
   "scripts": {
     "start": "node index.js",
-    "dev": "nodemon index.js"
+    "dev": "node --watch index.js",
+    "test": "node --test"
   },
-
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
-
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
     "axios": "^1.15.2",
@@ -26,8 +24,7 @@
     "serpapi": "^2.2.1",
     "streamifier": "^0.1.1"
   },
-
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "supertest": "^7.3.2"
   }
 }

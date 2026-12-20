@@ -1,357 +1,392 @@
-// // Results.jsx — Polls backend every 2 seconds until Gemini analysis is done
-// // Then displays what Gemini understood about the product
+import { useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 
-// import { useState, useEffect } from 'react'
-// import { useParams, useNavigate } from 'react-router-dom'
-// import axios from 'axios'
-// import './Results.css'
+import { useSearch } from '../hooks/useSearch';
+import { getSafeListingUrl } from '../utils/urls';
 
-// function Results() {
-//   const { searchId } = useParams()
-//   const navigate = useNavigate()
-//   const [search, setSearch] = useState(null)
-//   const [loading, setLoading] = useState(true)
-//   const [error, setError] = useState('')
+import './Results.css';
 
-//   useEffect(() => {
-//     // Poll every 2 seconds until status is 'analyzed' or 'completed'
-//     const interval = setInterval(async () => {
-//       try {
-//         const response = await axios.get(
-//           `http://localhost:5000/api/search/${searchId}`
-//         )
-//         const data = response.data.search
 
-//         setSearch(data)
-
-//         // Stop polling when Gemini is done
-//         if (data.status === 'analyzed' || data.status === 'completed') {
-//           setLoading(false)
-//           clearInterval(interval)
-//         }
-
-//         // Stop polling if failed
-//         if (data.status === 'failed') {
-//           setError('Analysis failed. Please try again.')
-//           setLoading(false)
-//           clearInterval(interval)
-//         }
-
-//       } catch (err) {
-//         console.error('Polling error:', err)
-//         setError('Could not fetch results')
-//         setLoading(false)
-//         clearInterval(interval)
-//       }
-//     }, 2000) // poll every 2 seconds
-
-//     // Cleanup — stop polling when component unmounts
-//     return () => clearInterval(interval)
-//   }, [searchId])
-
-//   if (error) {
-//     return (
-//       <div className="results-container">
-//         <div className="error-box">
-//           <h2>❌ {error}</h2>
-//           <button onClick={() => navigate('/')}>Try Again</button>
-//         </div>
-//       </div>
-//     )
-//   }
-
-//   if (loading) {
-//     return (
-//       <div className="results-container">
-//         <div className="loading-box">
-//           <div className="spinner">🔍</div>
-//           <h2>Analyzing your product...</h2>
-//           <p>Gemini AI is reading your image and finding details</p>
-//           <div className="steps">
-//             <p>✅ Image uploaded</p>
-//             <p>⏳ AI analyzing product...</p>
-//             <p>⏳ Searching best deals...</p>
-//           </div>
-//         </div>
-//       </div>
-//     )
-//   }
-
-//   const productData = search?.productData
-
-//   return (
-//     <div className="results-container">
-
-//       {/* Product Analysis Card */}
-//       <div className="analysis-card">
-//         <h2>🧠 Product Identified</h2>
-
-//         <div className="product-grid">
-//           <div className="product-field">
-//             <span className="label">Product</span>
-//             <span className="value">{productData?.productName}</span>
-//           </div>
-//           <div className="product-field">
-//             <span className="label">Category</span>
-//             <span className="value">{productData?.category}</span>
-//           </div>
-//           <div className="product-field">
-//             <span className="label">Brand</span>
-//             <span className="value">{productData?.brand}</span>
-//           </div>
-//           <div className="product-field">
-//             <span className="label">Color</span>
-//             <span className="value">{productData?.color}</span>
-//           </div>
-//           <div className="product-field">
-//             <span className="label">Material</span>
-//             <span className="value">{productData?.material}</span>
-//           </div>
-//           <div className="product-field">
-//             <span className="label">Est. Price</span>
-//             <span className="value">{productData?.estimatedPriceRange}</span>
-//           </div>
-//         </div>
-
-//         {/* Key features */}
-//         {productData?.keyFeatures?.length > 0 && (
-//           <div className="features">
-//             <span className="label">Key Features</span>
-//             <div className="tags">
-//               {productData.keyFeatures.map((f, i) => (
-//                 <span key={i} className="tag">{f}</span>
-//               ))}
-//             </div>
-//           </div>
-//         )}
-
-//         {/* Search query Gemini built */}
-//         <div className="search-query">
-//           <span className="label">🔍 Searching for</span>
-//           <span className="query-text">"{productData?.searchQuery}"</span>
-//         </div>
-
-//         {/* Uploaded image */}
-//         {search?.imageUrl && (
-//           <img
-//             src={search.imageUrl}
-//             alt="Uploaded product"
-//             className="uploaded-image"
-//           />
-//         )}
-//       </div>
-
-//       <div className="coming-soon">
-//         <h3>⏳ Phase 4 coming next!</h3>
-//         <p>We'll now search Amazon, Flipkart & more using this query and rank the best deals for you.</p>
-//       </div>
-
-//     </div>
-//   )
-// }
-
-// export default Results
-
-import { useState, useEffect } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
-import axios from 'axios'
-import './Results.css'
-import { getSearchById } from '../services/api'
 
 function Results() {
-  const { searchId } = useParams()
-  const navigate = useNavigate()
-  const [search, setSearch] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [status, setStatus] = useState('processing')
-  const [error, setError] = useState('')
-  const [expandedCard, setExpandedCard] = useState(null)
+    const { searchId } = useParams();
+    const navigate = useNavigate();
 
-  useEffect(() => {
-    const interval = setInterval(async () => {
-      try {
-        const response = await getSearchById(searchId)
+    const [expandedCard, setExpandedCard] = useState(null);
 
-        const data = response.search
-        setSearch(data)
-        setStatus(data.status)
+    const {
+        search,
+        status,
+        loading,
+        error,
+        canRetry,
+        retry
+    } = useSearch(searchId);
 
-        // Stop polling when done
-        if (data.status === 'completed') {
-          setLoading(false)
-          clearInterval(interval)
-        }
-
-        if (data.status === 'failed') {
-          setError('Search failed. Please try again.')
-          setLoading(false)
-          clearInterval(interval)
-        }
-
-      } catch (err) {
-        console.error('Polling error:', err)
-        setError('Could not fetch results')
-        setLoading(false)
-        clearInterval(interval)
-      }
-    }, 2000)
-
-    return () => clearInterval(interval)
-  }, [searchId])
-
-  // Loading screen with live status
-  if (loading) {
-    return (
-      <div className="results-container">
-        <div className="loading-box">
-          <div className="spinner">🔍</div>
-          <h2>Finding best deals...</h2>
-          <p>This takes about 10-15 seconds</p>
-          <div className="steps">
-            <p>✅ Image uploaded to cloud</p>
-            <p>
-              {status === 'processing' ? '⏳' : '✅'}
-              {' '}AI analyzing product...
-            </p>
-            <p>
-              {status === 'completed' || status === 'analyzed' ? '✅' : '⏳'}
-              {' '}Searching Amazon, Flipkart...
-            </p>
-            <p>
-              {status === 'completed' ? '✅' : '⏳'}
-              {' '}Ranking best deals...
-            </p>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  if (error) {
-    return (
-      <div className="results-container">
-        <div className="error-box">
-          <h2>❌ {error}</h2>
-          <button onClick={() => navigate('/')}>Try Again</button>
-        </div>
-      </div>
-    )
-  }
-
-  const productData = search?.productData
-  const results = search?.results || []
-
-  return (
-    <div className="results-container">
-
-      {/* ── Product Summary Bar ── */}
-      <div className="product-summary">
-        <div className="summary-left">
-          {search?.imageUrl && (
-            <img
-              src={search.imageUrl}
-              alt="Product"
-              className="summary-image"
-            />
-          )}
-          <div className="summary-info">
-            <h2>{productData?.productName}</h2>
-            <p>{productData?.brand} · {productData?.category} · {productData?.color}</p>
-            <span className="price-range">
-              Est. {productData?.estimatedPriceRange}
-            </span>
-          </div>
-        </div>
-        <button
-          className="new-search-btn"
-          onClick={() => navigate('/')}
-        >
-          New Search
-        </button>
-      </div>
-
-      {/* ── Features Tags ── */}
-      {productData?.keyFeatures?.length > 0 && (
-        <div className="features-bar">
-          {productData.keyFeatures.map((f, i) => (
-            <span key={i} className="feature-tag">{f}</span>
-          ))}
-        </div>
-      )}
-
-      {/* ── Results Heading ── */}
-      <div className="results-heading">
-        <div>
-          <h3>🏆 Top {results.length} Deals Found</h3>
-          <p>Ranked by price, quality, ratings and delivery</p>
-        </div>
-        <button className="compare-all-btn" onClick={() => navigate(`/compare/${searchId}`)}>
-            ⚖️ Compare All
-        </button>
-      </div>
-
-      {/* ── Deal Cards ── */}
-      <div className="deals-list">
-        {results.map((result, index) => (
-          <div
-            key={index}
-            className={`deal-card ${index === 0 ? 'best-deal' : ''}`}
-          >
-            {/* Rank Badge */}
-            <div className="rank-badge">
-              {index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${result.rank}`}
-            </div>
-
-            <div className="deal-content">
-              {/* Left side */}
-              <div className="deal-left">
-                <span className="website-badge">{result.website}</span>
-                <h4 className="deal-title">{result.title}</h4>
-                <div className="deal-meta">
-                  {result.rating !== 'N/A' && (
-                    <span className="rating">⭐ {result.rating}</span>
-                  )}
-                  {result.deliveryInfo !== 'N/A' && (
-                    <span className="delivery">🚚 {result.deliveryInfo}</span>
-                  )}
-                </div>
-              </div>
-
-              {/* Right side */}
-              <div className="deal-right">
-                <div className="deal-price">{result.price}</div>
-                <a
-                  href={result.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="buy-btn"
+    // Loading screen
+    if (loading) {
+        return (
+            <div className="results-container">
+                <div
+                    className="loading-box"
+                    role="status"
+                    aria-live="polite"
                 >
-                  Buy Now →
-                </a>
-              </div>
+                    <div className="spinner">🔍</div>
+
+                    <h2>
+                        {status === 'analyzed'
+                            ? 'Finding and ranking deals...'
+                            : 'Analyzing your product...'}
+                    </h2>
+
+                    <p>
+                        Please wait while DealLens processes your search.
+                    </p>
+
+                    <div className="steps">
+                        <p>
+                            {search ? '✅' : '⏳'} Search request received
+                        </p>
+
+                        {search?.inputType === 'image' && (
+                            <p>✅ Product image uploaded</p>
+                        )}
+
+                        <p>
+                            {status === 'analyzed' ? '✅' : '⏳'}
+                            {' '}AI product identification
+                        </p>
+
+                        <p>
+                            ⏳ Discovering and ranking relevant deals
+                        </p>
+                    </div>
+
+                    <button
+                        className="new-search-btn"
+                        onClick={() => navigate('/')}
+                    >
+                        Back to Search
+                    </button>
+                </div>
             </div>
+        );
+    }
 
-            {/* Why ranked — expandable */}
-            <div className="why-section">
-              <button
-                className="why-btn"
-                onClick={() =>
-                  setExpandedCard(expandedCard === index ? null : index)
-                }
-              >
-                {expandedCard === index ? '▲ Hide' : '▼ Why this rank?'}
-              </button>
-              {expandedCard === index && (
-                <p className="why-text">{result.whyRanked}</p>
-              )}
+    // Error screen
+    if (error) {
+        return (
+            <div className="results-container">
+                <div className="error-box" role="alert">
+
+                    <h2>Search unavailable</h2>
+
+                    <p>{error}</p>
+
+                    {canRetry && (
+                        <button onClick={retry}>
+                            Check Status Again
+                        </button>
+                    )}
+
+                    <button onClick={() => navigate('/')}>
+                        Start New Search
+                    </button>
+
+                </div>
             </div>
+        );
+    }
 
-          </div>
-        ))}
-      </div>
+    const productData = search?.productData;
 
-    </div>
-  )
+    const results = Array.isArray(search?.results)
+        ? search.results
+        : [];
+
+    return (
+        <div className="results-container results-layout">
+
+            {/* LEFT SECTION — Product Information */}
+
+            <aside className="results-sidebar" aria-label="Product details">
+
+                <div className="product-summary">
+
+                    <div className="summary-left">
+
+                        {search?.imageUrl && (
+                            <img
+                                src={search.imageUrl}
+                                alt="Searched product"
+                                className="summary-image"
+                            />
+                        )}
+
+                        <div className="summary-info">
+
+                            <h2>
+                                {productData?.productName ||
+                                    search?.productDescription ||
+                                    'Product'}
+                            </h2>
+
+                            <p>
+                                {[
+                                    productData?.brand,
+                                    productData?.category,
+                                    productData?.color
+                                ]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                            </p>
+
+                            <span className="price-range">
+                                Estimated market price:{' '}
+                                {productData?.estimatedPriceRange ||
+                                    'Unavailable'}
+                            </span>
+
+                        </div>
+                    </div>
+
+                    <button
+                        className="new-search-btn"
+                        onClick={() => navigate('/')}
+                    >
+                        New Search
+                    </button>
+
+                </div>
+
+                {/* Product features */}
+
+                {Array.isArray(productData?.keyFeatures) &&
+                    productData.keyFeatures.length > 0 && (
+
+                        <div className="features-bar">
+
+                            {productData.keyFeatures.map((feature, index) => (
+
+                                <span
+                                    key={index}
+                                    className="feature-tag"
+                                >
+                                    {feature}
+                                </span>
+
+                            ))}
+
+                        </div>
+                    )}
+
+            </aside>
+
+            {/* RIGHT SECTION — Ranked Deals */}
+
+            <section className="results-main" aria-label="Ranked deals">
+
+                {/* Search results heading */}
+
+                <div className="results-heading">
+
+                    <div>
+                        <h3>
+                            {results.length} {results.length === 1
+                                ? 'Deal Found'
+                                : 'Deals Found'}
+                        </h3>
+
+                        <p>
+                            AI-assisted ranking based on relevance, price,
+                            ratings and available delivery information.
+                        </p>
+                    </div>
+
+                    {results.length > 1 && (
+
+                        <button
+                            className="compare-all-btn"
+                            onClick={() =>
+                                navigate(`/compare/${searchId}`)
+                            }
+                        >
+                            Compare All
+                        </button>
+
+                    )}
+
+                </div>
+
+                {/* Empty-result state */}
+
+                {results.length === 0 && (
+
+                    <div className="error-box">
+
+                        <h2>No deals available</h2>
+
+                        <p>Try searching for another product.</p>
+
+                        <button onClick={() => navigate('/')}>
+                            New Search
+                        </button>
+
+                    </div>
+                )}
+
+                {/* Product cards */}
+
+                <div className="deals-list">
+
+                    {results.map((result, index) => {
+
+                        const cardId =
+                            `${searchId}:${result._id || result.rank || index}`;
+
+                        const listingUrl =
+                            getSafeListingUrl(result.url);
+
+                        const isExpanded =
+                            expandedCard === cardId;
+
+                        return (
+                            <div
+                                key={cardId}
+                                className={`deal-card ${index === 0 ? 'best-deal' : ''
+                                    }`}
+                            >
+
+                                {/* Rank badge */}
+
+                                <div className="rank-badge">
+                                    {index === 0
+                                        ? 'Top Recommendation'
+                                        : `Rank #${result.rank || index + 1}`}
+                                </div>
+
+                                <div className="deal-content">
+
+                                    {/* Product information */}
+
+                                    <div className="deal-left">
+
+                                        <span className="website-badge">
+                                            {result.website ||
+                                                'Unknown retailer'}
+                                        </span>
+
+                                        <h4 className="deal-title">
+                                            {result.title}
+                                        </h4>
+
+                                        <div className="deal-meta">
+
+                                            {result.rating &&
+                                                result.rating !== 'N/A' && (
+
+                                                    <span className="rating">
+                                                        ⭐ {result.rating}
+                                                    </span>
+
+                                                )}
+
+                                            {result.deliveryInfo &&
+                                                result.deliveryInfo !== 'N/A' && (
+
+                                                    <span className="delivery">
+                                                        🚚 {result.deliveryInfo}
+                                                    </span>
+
+                                                )}
+
+                                        </div>
+
+                                    </div>
+
+                                    {/* Price and listing button */}
+
+                                    <div className="deal-right">
+
+                                        <div className="deal-price">
+                                            {result.price || 'Check website'}
+                                        </div>
+
+                                        {listingUrl ? (
+
+                                            <a
+                                                href={listingUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="buy-btn"
+                                            >
+                                                View Listing →
+                                            </a>
+
+                                        ) : (
+
+                                            <span>Listing unavailable</span>
+
+                                        )}
+
+                                    </div>
+
+                                </div>
+
+                                {/* Ranking explanation */}
+
+                                {result.whyRanked && (
+
+                                    <div className="why-section">
+
+                                        <button
+                                            className="why-btn"
+                                            aria-expanded={isExpanded}
+                                            onClick={() =>
+                                                setExpandedCard(
+                                                    isExpanded ? null : cardId
+                                                )
+                                            }
+                                        >
+                                            {isExpanded
+                                                ? '▲ Hide'
+                                                : '▼ Why this rank?'}
+                                        </button>
+
+                                        {isExpanded && (
+
+                                            <p className="why-text">
+                                                {result.whyRanked}
+                                            </p>
+
+                                        )}
+
+                                    </div>
+
+                                )}
+
+                            </div>
+                        );
+                    })}
+
+                </div>
+
+                {/* Disclaimer */}
+
+                {results.length > 0 && (
+
+                    <p className="hint">
+                        Prices and availability may change.
+                        Verify current details before purchasing.
+                    </p>
+
+                )}
+
+            </section>
+
+        </div>
+    );
 }
 
-export default Results
+export default Results;

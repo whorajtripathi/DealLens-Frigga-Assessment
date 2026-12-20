@@ -2,191 +2,377 @@
 // User can either upload an image OR type a description
 // Then hit Search to submit it to the backend
 
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { submitSearch } from '../services/api'
-import './Home.css'
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+import {
+    submitSearch,
+    getApiErrorMessage
+} from '../services/api';
+
+import './Home.css';
+
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+const MAX_DESCRIPTION_LENGTH = 1000;
+
+const ALLOWED_IMAGE_TYPES = [
+    'image/jpeg',
+    'image/png',
+    'image/webp'
+];
 
 function Home() {
-  // activeTab controls which input mode is shown
-  const [activeTab, setActiveTab] = useState('image') // 'image' or 'text'
+    const [activeTab, setActiveTab] = useState('image');
+    const [selectedImage, setSelectedImage] = useState(null);
+    const [preview, setPreview] = useState(null);
+    const [productText, setProductText] = useState('');
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState('');
 
-  // selectedImage holds the actual File object for upload
-  const [selectedImage, setSelectedImage] = useState(null)
+    const fileInputRef = useRef(null);
+    const previewUrlRef = useRef(null);
+    const requestRef = useRef(null);
 
-  // preview is a temporary URL to show the image on screen
-  const [preview, setPreview] = useState(null)
+    const navigate = useNavigate();
 
-  // productText holds whatever user typed
-  const [productText, setProductText] = useState('')
+    // Release resources when the component unmounts
+    useEffect(() => {
+        return () => {
+            if (previewUrlRef.current) {
+                URL.revokeObjectURL(previewUrlRef.current);
+            }
 
-  // loading shows spinner while request is in progress
-  const [loading, setLoading] = useState(false)
+            requestRef.current?.abort();
+        };
+    }, []);
 
-  // error shows if something goes wrong
-  const [error, setError] = useState('')
+    // Centralized image validation
+    const validateImage = (file) => {
+        if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+            return 'Please select a JPG, PNG or WEBP image.';
+        }
 
-  const navigate = useNavigate()
+        if (file.size === 0) {
+            return 'The selected image is empty.';
+        }
 
-  // Called when user picks an image file
-  const handleImageChange = (e) => {
-    const file = e.target.files[0]
-    if (!file) return
+        if (file.size > MAX_IMAGE_SIZE) {
+            return 'Image size must not exceed 5 MB.';
+        }
 
-    setSelectedImage(file)
+        return null;
+    };
 
-    // URL.createObjectURL makes a temporary local URL
-    // so we can show a preview without uploading yet
-    setPreview(URL.createObjectURL(file))
-    setError('')
-  }
+    // Clear the selected image and release its preview URL
+    const removeImage = () => {
+        if (previewUrlRef.current) {
+            URL.revokeObjectURL(previewUrlRef.current);
+            previewUrlRef.current = null;
+        }
 
-  // Called when user drops an image on the drop zone
-  const handleDrop = (e) => {
-    e.preventDefault()
-    const file = e.dataTransfer.files[0]
-    if (!file) return
-    if (!file.type.startsWith('image/')) {
-      setError('Please drop an image file')
-      return
-    }
-    setSelectedImage(file)
-    setPreview(URL.createObjectURL(file))
-    setError('')
-  }
+        setSelectedImage(null);
+        setPreview(null);
+    };
 
-  // Called when user clicks Search button
-  const handleSubmit = async () => {
-    // Validation
-    if (activeTab === 'image' && !selectedImage) { 
-      setError('Please select an image first')
-      return
-    }
-    if (activeTab === 'text' && !productText.trim()) {
-      setError('Please describe the product')
-      return
-    }
+    // Shared image selection logic
+    const selectImage = (file) => {
+        if (!file || requestRef.current) return;
 
-    setLoading(true)
-    setError('')
+        const validationError = validateImage(file);
 
-    try {
-      // FormData is used to send both files and text in one request
-      // Regular JSON can't send files — FormData can
-      const formData = new FormData()
+        if (validationError) {
+            removeImage();
+            setError(validationError);
+            return;
+        }
 
-      if (activeTab === 'image' && selectedImage) {
-        formData.append('image', selectedImage)
-      }
+        removeImage();
 
-      if (productText.trim()) {
-        formData.append('productText', productText)
-      }
+        const previewUrl = URL.createObjectURL(file);
 
-      const response = await submitSearch(formData)
+        previewUrlRef.current = previewUrl;
 
-      if (response.success) {
-        // Navigate to results page with the searchId
-        // Phase 4 will use this ID to fetch ranked results
-        navigate(`/results/${response.searchId}`)
-      }
+        setSelectedImage(file);
+        setPreview(previewUrl);
+        setError('');
+    };
 
-    } catch (err) {
-      setError('Something went wrong. Please try again.')
-      console.error(err)
-    } finally {
-      setLoading(false)
-    }
-  }
+    const handleImageChange = (event) => {
+        const file = event.target.files?.[0];
 
-  return (
-    <div className="home">
-      <div className="hero">
-        <h1 className="logo">🔍 DealLens</h1>
-        <p className="tagline">Upload a photo or describe a product — we find the best deals</p>
-      </div>
+        selectImage(file);
 
-      <div className="card">
-        {/* Tab switcher */}
-        <div className="tabs">
-          <button
-            className={activeTab === 'image' ? 'tab active' : 'tab'}
-            onClick={() => { setActiveTab('image'); setError('') }}
-          >
-            Upload Image
-          </button>
-          <button
-            className={activeTab === 'text' ? 'tab active' : 'tab'}
-            onClick={() => { setActiveTab('text'); setError('') }}
-          >
-            Describe Product
-          </button>
+        // Allow the same file to be selected again
+        event.target.value = '';
+    };
+
+    const handleDrop = (event) => {
+        event.preventDefault();
+
+        if (requestRef.current) return;
+
+        const file = event.dataTransfer.files?.[0];
+
+        selectImage(file);
+    };
+
+    const handleSubmit = async (event) => {
+        event.preventDefault();
+
+        // Prevent duplicate submissions
+        if (requestRef.current) return;
+
+        const description = productText.trim();
+
+        if (activeTab === 'image' && !selectedImage) {
+            setError('Please select an image first.');
+            return;
+        }
+
+        if (activeTab === 'text' && !description) {
+            setError('Please describe the product.');
+            return;
+        }
+
+        if (description.length > MAX_DESCRIPTION_LENGTH) {
+            setError('Description must not exceed 1000 characters.');
+            return;
+        }
+
+        const controller = new AbortController();
+
+        requestRef.current = controller;
+
+        setLoading(true);
+        setError('');
+
+        try {
+            const formData = new FormData();
+
+            if (activeTab === 'image' && selectedImage) {
+                formData.append('image', selectedImage);
+            }
+
+            if (description) {
+                formData.append('productText', description);
+            }
+
+            const response = await submitSearch(formData, {
+                signal: controller.signal
+            });
+
+            if (controller.signal.aborted) return;
+
+            if (!response.success || !response.searchId) {
+                setError(
+                    response.message || 'Unable to start product search.'
+                );
+
+                return;
+            }
+
+            navigate(`/results/${response.searchId}`);
+
+        } catch (err) {
+            if (!controller.signal.aborted) {
+                setError(getApiErrorMessage(err));
+            }
+
+        } finally {
+            if (requestRef.current === controller) {
+                requestRef.current = null;
+            }
+
+            if (!controller.signal.aborted) {
+                setLoading(false);
+            }
+        }
+    };
+
+    return (
+        <div className="home">
+
+            <div className="hero">
+                <h1 className="logo">
+                    Find the right product.
+                    <span>Compare the best deals.</span>
+                </h1>
+
+                <p className="tagline">
+                    Upload a photo or describe a product to discover
+                    and compare deals from different online retailers.
+                </p>
+            </div>
+
+            <form
+                className="card"
+                onSubmit={handleSubmit}
+                aria-busy={loading}
+            >
+                <div className="tabs">
+
+                    <button
+                        type="button"
+                        className={
+                            activeTab === 'image'
+                                ? 'tab active'
+                                : 'tab'
+                        }
+                        onClick={() => {
+                            setActiveTab('image');
+                            setError('');
+                        }}
+                        disabled={loading}
+                    >
+                        Upload Image
+                    </button>
+
+                    <button
+                        type="button"
+                        className={
+                            activeTab === 'text'
+                                ? 'tab active'
+                                : 'tab'
+                        }
+                        onClick={() => {
+                            setActiveTab('text');
+                            setError('');
+                        }}
+                        disabled={loading}
+                    >
+                        Describe Product
+                    </button>
+
+                </div>
+
+                {activeTab === 'image' && (
+                    <>
+                        <div
+                            className="dropzone"
+                            role="button"
+                            tabIndex={loading ? -1 : 0}
+                            aria-label="Upload a product image"
+                            aria-disabled={loading}
+                            onDrop={handleDrop}
+                            onDragOver={(event) =>
+                                event.preventDefault()
+                            }
+                            onClick={() => {
+                                if (!loading) {
+                                    fileInputRef.current?.click();
+                                }
+                            }}
+                            onKeyDown={(event) => {
+                                if (
+                                    !loading &&
+                                    (event.key === 'Enter' ||
+                                        event.key === ' ')
+                                ) {
+                                    event.preventDefault();
+                                    fileInputRef.current?.click();
+                                }
+                            }}
+                        >
+                            {preview ? (
+                                <img
+                                    src={preview}
+                                    alt="Selected product preview"
+                                    className="preview-img"
+                                />
+                            ) : (
+                                <div className="dropzone-placeholder">
+                                    <span className="upload-icon">
+                                        📷
+                                    </span>
+
+                                    <p>
+                                        Click to upload or drag and drop
+                                    </p>
+
+                                    <p className="hint">
+                                        JPG, PNG, WEBP up to 5 MB
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+
+                        <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            onChange={handleImageChange}
+                            disabled={loading}
+                            hidden
+                        />
+
+                        {selectedImage && (
+                            <button
+                                type="button"
+                                className="tab"
+                                onClick={() => {
+                                    removeImage();
+                                    setError('');
+                                }}
+                                disabled={loading}
+                            >
+                                Remove image
+                            </button>
+                        )}
+                    </>
+                )}
+
+                {activeTab === 'text' && (
+                    <textarea
+                        className="text-input"
+                        aria-label="Product description"
+                        placeholder="Describe the product you want...
+Example: Blue Nike running shoes, men's size 9, lightweight"
+                        value={productText}
+                        onChange={(event) => {
+                            setProductText(event.target.value);
+                            setError('');
+                        }}
+                        maxLength={MAX_DESCRIPTION_LENGTH}
+                        disabled={loading}
+                        rows={6}
+                    />
+                )}
+
+                {activeTab === 'image' && (
+                    <input
+                        type="text"
+                        className="extra-input"
+                        aria-label="Additional product details"
+                        placeholder="Add details (optional): color, size, brand..."
+                        value={productText}
+                        onChange={(event) => {
+                            setProductText(event.target.value);
+                            setError('');
+                        }}
+                        maxLength={MAX_DESCRIPTION_LENGTH}
+                        disabled={loading}
+                    />
+                )}
+
+                {error && (
+                    <p className="error" role="alert">
+                        {error}
+                    </p>
+                )}
+
+                <button
+                    type="submit"
+                    className="search-btn"
+                    disabled={loading}
+                >
+                    {loading
+                        ? 'Starting search...'
+                        : 'Find Best Deals 🔍'}
+                </button>
+
+            </form>
         </div>
-
-        {/* Image upload tab */}
-        {activeTab === 'image' && (
-          <div
-            className="dropzone"
-            onDrop={handleDrop}
-            onDragOver={(e) => e.preventDefault()}
-            onClick={() => document.getElementById('fileInput').click()}
-          >
-            {preview ? (
-              <img src={preview} alt="Preview" className="preview-img" />
-            ) : (
-              <div className="dropzone-placeholder">
-                <span className="upload-icon">📷</span>
-                <p>Click to upload or drag and drop</p>
-                <p className="hint">JPG, PNG, WEBP up to 5MB</p>
-              </div>
-            )}
-            <input
-              id="fileInput"
-              type="file"
-              accept="image/*"
-              onChange={handleImageChange}
-              style={{ display: 'none' }}
-            />
-          </div>
-        )}
-
-        {/* Text input tab */}
-        {activeTab === 'text' && (
-          <textarea
-            className="text-input"
-            placeholder="Describe the product you want...
-Example: blue Nike running shoes, men's size 9, lightweight"
-            value={productText}
-            onChange={(e) => setProductText(e.target.value)}
-            rows={6}
-          />
-        )}
-
-        {/* Optional text for image tab */}
-        {activeTab === 'image' && (
-          <input
-            type="text"
-            className="extra-input"
-            placeholder="Add details (optional): color, size, brand..."
-            value={productText}
-            onChange={(e) => setProductText(e.target.value)}
-          />
-        )}
-
-        {/* Error message */}
-        {error && <p className="error">{error}</p>}
-
-        {/* Search button */}
-        <button
-          className="search-btn"
-          onClick={handleSubmit}
-          disabled={loading}
-        >
-          {loading ? 'Searching...' : 'Find Best Deals 🔍'}
-        </button>
-      </div>
-    </div>
-  )
+    );
 }
 
-export default Home
+export default Home;

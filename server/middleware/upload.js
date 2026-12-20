@@ -1,4 +1,4 @@
-import multer from "multer";    
+import multer from "multer";
 
 const storage = multer.memoryStorage();
 
@@ -6,11 +6,14 @@ const fileFilter = (req, file, cb) => {
     if (file.mimetype.startsWith('image/')) {
         cb(null, true);
     } else {
-        cb(new Error('Only image files are allowed!'), false);
-    }       
+        const error = new Error('Only image files are allowed!');
+        error.statusCode = 400;
+
+        cb(error, false);
+    }
 };
 
-const upload = multer({ 
+const upload = multer({
     storage,
     fileFilter,
     limits: { fileSize: 5 * 1024 * 1024 } // 5MB limit

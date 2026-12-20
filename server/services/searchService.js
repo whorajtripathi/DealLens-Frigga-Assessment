@@ -2,82 +2,142 @@
 // // Takes a search query and returns product results from
 // // Amazon, Flipkart, Meesho and other shopping sites
 
-import { getJson } from 'serpapi'
-import dotenv from 'dotenv'
+import { getJson } from 'serpapi';
 
-dotenv.config()
+const SEARCH_TIMEOUT = 15000;
+const MAX_RESULTS = 10;
+
+const isValidUrl = (value) => {
+  try {
+    const url = new URL(value);
+    return ['http:', 'https:'].includes(url.protocol);
+  } catch {
+    return false;
+  }
+};
+
+const executeSearch = async (params) => {
+  const response = await getJson({
+    ...params,
+    api_key: process.env.SERPAPI_KEY,
+    timeout: SEARCH_TIMEOUT
+  });
+
+  if (!response || typeof response !== 'object' || response.error) {
+    throw new Error('Product search provider returned an error');
+  }
+
+  return response;
+};
 
 export const searchProducts = async (searchQuery) => {
-  try {
-    console.log('🔍 Searching via SerpAPI for:', searchQuery)
+  if (typeof searchQuery !== 'string' || !searchQuery.trim()) {
+    throw new Error('Invalid product search query');
+  }
 
-    const response = await getJson({
-      api_key: process.env.SERPAPI_KEY,
+  try {
+    const response = await executeSearch({
       engine: 'google_shopping',
       q: searchQuery,
       location: 'India',
       hl: 'en',
       gl: 'in',
-      num: 10
-    })
+      num: MAX_RESULTS
+    });
 
-    const items = response.shopping_results || []
-    console.log(`✅ Found ${items.length} shopping results`)
+    const items = Array.isArray(response.shopping_results)
+      ? response.shopping_results
+      : [];
 
-    if (items.length === 0) {
-      console.log('⚠️ No shopping results, trying regular search...')
+    const shoppingResults = items
+      .filter(item =>
+        typeof item.title === 'string' &&
+        isValidUrl(item.link || item.product_link)
+      )
+      .slice(0, MAX_RESULTS)
+      .map((item, index) => ({
+        position: index + 1,
+        title: item.title,
+        url: item.link || item.product_link,
+        displayUrl: item.source || '',
+        description: item.snippet || '',
+        price: item.price || 'Check website',
+        rating: item.rating != null
+          ? `${item.rating}/5`
+          : 'N/A',
+        deliveryInfo: item.delivery || 'N/A',
+        website: extractWebsiteName(item.source || '')
+      }));
 
-      const fallback = await getJson({
-        api_key: process.env.SERPAPI_KEY,
-        engine: 'google',
-        q: searchQuery + ' buy online India',
-        hl: 'en',
-        gl: 'in',
-        num: 10
-      })
+    if (shoppingResults.length > 0) {
+      return shoppingResults;
+    }
 
-      const organicResults = fallback.organic_results || []
-      console.log(`✅ Found ${organicResults.length} organic results`)
+    // Fall back to a regular search if shopping results are unavailable
+    const fallback = await executeSearch({
+      engine: 'google',
+      q: `${searchQuery} buy online India`,
+      hl: 'en',
+      gl: 'in',
+      num: MAX_RESULTS
+    });
 
-      return organicResults.map((item, index) => ({
+    const organicResults = Array.isArray(fallback.organic_results)
+      ? fallback.organic_results
+      : [];
+
+    return organicResults
+      .filter(item =>
+        typeof item.title === 'string' &&
+        isValidUrl(item.link)
+      )
+      .slice(0, MAX_RESULTS)
+      .map((item, index) => ({
         position: index + 1,
         title: item.title,
         url: item.link,
-        displayUrl: item.displayed_link,
-        description: item.snippet,
+        displayUrl: item.displayed_link || '',
+        description: item.snippet || '',
         price: 'Check website',
-        website: extractWebsiteName(item.displayed_link || '')
-      }))
-    }
-
-    return items.map((item, index) => ({
-      position: index + 1,
-      title: item.title,
-      url: item.link || item.product_link,
-      displayUrl: item.source,
-      description: item.snippet || '',
-      price: item.price || 'Check website',
-      rating: item.rating ? `${item.rating}/5` : 'N/A',
-      website: extractWebsiteName(item.source || '')
-    }))
+        rating: 'N/A',
+        deliveryInfo: 'N/A',
+        website: extractWebsiteName(
+          item.displayed_link || ''
+        )
+      }));
 
   } catch (error) {
-    console.error('❌ SerpAPI error:', error.message)
-    throw error
+    const serviceError = new Error('Product search failed', {
+      cause: error
+    });
+
+    serviceError.name = 'ProductSearchError';
+    throw serviceError;
   }
-}
+};
 
 const extractWebsiteName = (source) => {
-  if (!source) return 'Unknown'
-  const s = source.toLowerCase()
-  if (s.includes('amazon')) return 'Amazon'
-  if (s.includes('flipkart')) return 'Flipkart'
-  if (s.includes('meesho')) return 'Meesho'
-  if (s.includes('myntra')) return 'Myntra'
-  if (s.includes('ajio')) return 'Ajio'
-  if (s.includes('snapdeal')) return 'Snapdeal'
-  if (s.includes('nykaa')) return 'Nykaa'
-  if (s.includes('croma')) return 'Croma'
-  if (s.includes('tatacliq')) return 'Tata Cliq'
-  return source.charAt(0).toUpperCase() + source.slice(1)
-}
+  if (!source) return 'Unknown';
+
+  const websites = {
+    amazon: 'Amazon',
+    flipkart: 'Flipkart',
+    meesho: 'Meesho',
+    myntra: 'Myntra',
+    ajio: 'Ajio',
+    snapdeal: 'Snapdeal',
+    nykaa: 'Nykaa',
+    croma: 'Croma',
+    tatacliq: 'Tata Cliq'
+  };
+
+  const lowerSource = source.toLowerCase();
+
+  for (const [key, name] of Object.entries(websites)) {
+    if (lowerSource.includes(key)) {
+      return name;
+    }
+  }
+
+  return source.charAt(0).toUpperCase() + source.slice(1);
+};

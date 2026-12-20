@@ -2,36 +2,44 @@
 // // This is a SERVICE — it has one job: take an image buffer, upload it, return URL
 
 
-import cloudinary from 'cloudinary'
-import dotenv from 'dotenv'
-
-dotenv.config()
-
-cloudinary.v2.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET
-})
+import cloudinary from 'cloudinary';
 
 const uploadImage = (imageBuffer) => {
-  console.log('📤 uploadImage called, buffer size:', imageBuffer.length)
+  if (!Buffer.isBuffer(imageBuffer) || imageBuffer.length === 0) {
+    throw new Error('Invalid image buffer');
+  }
+
+  cloudinary.v2.config({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+    api_key: process.env.CLOUDINARY_API_KEY,
+    api_secret: process.env.CLOUDINARY_API_SECRET
+  });
 
   return new Promise((resolve, reject) => {
-    cloudinary.v2.uploader                                                  // we can directly use upload_stream without streamifier for buffers
-      .upload_stream(                                                     // to upload a buffer, we use upload_stream which gives us a writable stream
-        { folder: 'deallens', resource_type: 'image' },
-        (error, result) => {
-          if (error) {
-            console.error('❌ Cloudinary upload error:', error)
-            reject(error)
-          } else {
-            console.log('✅ Cloudinary upload success:', result.secure_url)
-            resolve(result.secure_url)
-          }
+    const uploadStream = cloudinary.v2.uploader.upload_stream(
+      {
+        folder: process.env.CLOUDINARY_FOLDER || 'deallens-assessment',
+        resource_type: 'image',
+        timeout: 30000
+      },
+      (error, result) => {
+        if (error) {
+          return reject(error);
         }
-      )
-      .end(imageBuffer)
-  })
-}
 
-export default { uploadImage }
+        if (!result?.secure_url) {
+          return reject(
+            new Error('Invalid Cloudinary response')
+          );
+        }
+
+        resolve(result.secure_url);
+      }
+    );
+
+    uploadStream.once('error', reject);
+    uploadStream.end(imageBuffer);
+  });
+};
+
+export default { uploadImage };
